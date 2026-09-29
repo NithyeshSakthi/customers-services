@@ -48,5 +48,41 @@ WHERE o.customerID IS NULL
 
 --- ===== Part 2 intermedidate =======
 
+--- 2.1 Find each customer’s latest order date.
+SELECT c.contactName, MAX(o.orderDate) recent_orders
+FROM orders o
+LEFT JOIN customers c
+ON o.customerID = c.customerID
+GROUP BY c.contactName
+
+-- 2.2 Find total quantity ordered for each product.
+SELECT od.productID,p.productName, count(od.quantity) 
+FROM order_details od
+LEFT JOIN products p
+ON p.productID = od.productID
+GROUP BY od.productID 
+order BY od.productID ASC
+
+
+--- 2.3 Find employees and the customers they served.
+SELECT c.contactName, CONCAT(e.firstName, " ", e.lastName) employeeName, 
+o.orderID, o.orderDate
+FROM orders o 
+LEFT JOIN employees e 
+ON o.employeeID = e.employeeID 
+LEFT JOIN customers c
+ON o.customerID = c.customerID
+
+--- 2.5 Find customers who ordered more than 5 different products.
+SELECT 
+	c.contactName, c.customerID, count(DISTINCT od.productID) num_pro
+FROM orders o
+INNER JOIN customers c
+	ON c.customerID = o.customerID
+INNER JOIN order_details od
+	ON o.orderID = od.orderID
+GROUP BY c.contactName, c.customerID
+HAVING num_pro > 5
+
 --- ===== Part 3 Eng level =======
 
