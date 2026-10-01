@@ -64,6 +64,22 @@ WHERE customerID IN (
 --- ==========================================
 
 
+--- ==========================================
+--- 4️⃣ EXISTS / NOT EXISTS Subqueries
+--- ==========================================
+
+--- 4.Exists & Non-exisits
+-- 1.1 customer who ordered 
+SELECT * FROM customers WHERE customerID IN (
+	SELECT customerID FROM orders)
+--- 1.1.1 customer who ordered (atleast one)
+SELECT * FROM customers c WHERE EXISTS(
+	SELECT 1 FROM orders o WHERE o.customerID = c.customerID)
+
+--- SELECT products nevere ordered
+SELECT productName, productID 
+FROM products p WHERE NOT EXISTS(
+SELECT 1 FROM order_details od WHERE od.productID = p.productID )
 
 
 
