@@ -1,3 +1,15 @@
+--- ==========================================
+--- 3️⃣ Table Subqueries (FROM Subqueries)
+--- ==========================================
+--- 3.1 Average orders per customer
+--- 3.2 Order item counts
+--- ==========================================
+--- 4️⃣ EXISTS / NOT EXISTS Subqueries
+--- ==========================================
+--- 4.1 customer who ordered 
+--- 4.2  SELECT products nevere ordered
+
+
 --- 1. Single value(subquery)
 --- Find the orders whose orders are greater than the AVG fregiht 
 SELECT orderid , freight as greater_avg_freight
@@ -15,7 +27,7 @@ ORDER BY unitPrice ASC
 
 --- 3.customer latest orders compared to global avg
 --- (Get the customer who ordered latest than avergae order data)
-SELECT customerID, contactName FROM customers c
+SELECT c.customerID, c.contactName FROM customers c
 WHERE 
 	(SELECT MAX(orderDate) 
 	FROM orders o
@@ -63,12 +75,38 @@ WHERE customerID IN (
 --- 3️⃣ Table Subqueries (FROM Subqueries)
 --- ==========================================
 
+--- Average orders per customer
+SELECT customerID, no_order
+FROM (
+	SELECT customerID, count(*) AS no_order FROM orders
+	GROUP BY customerID 
+) t
+WHERE no_order > 5;
+
+--- AVg count per orderID
+SELECT orderID, order_counts 
+FROM (
+	SELECT orderID, count(*) order_counts 	
+	FROM order_details 
+	GROUP BY orderID) x
+WHERE order_counts >(
+SELECT AVG(no_orders) AS avg_orders
+FROM (
+	SELECT orderID, count(*) no_orders
+	FROM order_details
+	GROUP BY orderID) t
+)
+
 
 --- ==========================================
 --- 4️⃣ EXISTS / NOT EXISTS Subqueries
 --- ==========================================
 
 --- 4.Exists & Non-exisits
+--- D/B
+{# IN & Exisits IN compares values. EXISTS checks if a row exists.
+Both return the same result only when the subquery has no NULLs and you only check existence. #}
+
 -- 1.1 customer who ordered 
 SELECT * FROM customers WHERE customerID IN (
 	SELECT customerID FROM orders)
@@ -122,6 +160,7 @@ SELECT 1 FROM order_details od WHERE od.productID = p.productID )
 --- Tables: orders, order_details Concept: COUNT() inside subquery
 
 --- ⭐ PART 3 — TOUGH SUBQUERY QUESTIONS (Data Engineer level)
+
 These test multi‑table logic + correlated subqueries.
 
 1️⃣1️⃣ Find customers who ordered ALL products in category “Beverages”.
@@ -189,3 +228,5 @@ Concept: NOT EXISTS pattern
 2️⃣5️⃣ Find customers whose maximum order value is above the maximum order value of all customers.
 Tables: customers, orders, order_details
 Concept: MAX() inside subquery
+
+
