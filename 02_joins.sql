@@ -1,3 +1,13 @@
+
+---- 3.3 SELF JOIN
+---- ==============
+--- Q1. Using employees.csv (which has ReportsTo), write a self-join producing employee_name, manager_name for every employee.
+--- Q1. INNER JOIN orders to customers to get CompanyName per order; then rewrite as LEFT JOIN starting from customers to find customers with ZERO orders.
+--- Q4. List employees and the departments they belong to, but only for employees assigned to a valid department.
+--- Q5. Show all products that appear in the order_items table, including product name and quantity ordered.
+--- Q6. Display all products and their supplier names, including products without suppliers.
+--- Q7. List all orders and the customers who placed them, including orders with missing customer info.
+
 --- 1.1 Find all customers who placed at least one order.
 --- 1.2 List all orders with the employee who processed them.
 --- 1.3 Show product name and supplier name.
@@ -18,10 +28,20 @@
 --- 3.5 Find products that were never ordered.
 --- 3.6 Find customers whose first order was shipped late.
 
+--self JOIN 
+-- Q1. Using employees.csv (which has ReportsTo), write a self-join producing employee_name, manager_name for every employee.
+
+SELECT e.firstName, m.firstName ManagerName , e.employeeID, m.employeeID ManagerID 
+FROM employees e
+LEFT JOIN employees m
+ON m.employeeID = e.reportsTO
+
+--- 1.1 Find all customers who placed at least one order.
 
 SELECT DISTINCT c.contactName, o.orderDate FROM orders AS o
 INNER  JOIN customers AS c 
 	ON c.customerID = o.customerID
+--- 1.2 List all orders with the employee who processed them.
 
 SELECT 
 	CONCAT(e.firstName, " ", e.lastName) AS employe_name,
@@ -29,12 +49,13 @@ SELECT
 FROM orders AS o
 LEFT JOIN employees AS e
 ON o.employeeID = e.employeeID
+--- 1.3 Show product name and supplier name.
 
 SELECT  p.productName, s.companyName
 FROM suppliers As s
 INNER JOIN products AS p
 ON s.supplierID = p.supplierID
-
+--- 1.4 Show orderID, productName, and quantity ordered.
 SELECT o.orderID, o.quantity, p.productName 
 FROM order_details AS o
 LEFT JOIN products AS p

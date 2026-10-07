@@ -1,4 +1,10 @@
 --- ==========================================
+--- 1 Scalar Subqueries (FROM Subqueries)
+--- ==========================================
+--- 1.1 Get product details greater than the avg unit price
+--- 1.2 customer latest orders compared to global avg
+
+--- ==========================================
 --- 3️⃣ Table Subqueries (FROM Subqueries)
 --- ==========================================
 --- 3.1 Average orders per customer
@@ -33,6 +39,16 @@ WHERE
 	FROM orders o
 	WHERE o.customerID= c.customerID) 
 	> (SELECT AVG(orderDate)FROM orders)
+ {# (HINt Using the -❌ Wrong comparison( row to aggregate) orderDate > AVG(orderDate) 
+```````````✔ Correct comparison(aggregate to aggregate) MAX(orderDate for customer) > AVG(orderDate globally)
+) #}
+
+--- Find products whose highest order quantity is above the global average quantity.
+SELECT p.productName, p.productID FROM products p
+WHERE (
+SELECT  MAX(quantity) FROM order_details od
+WHERE p.productID = od.productID)
+> (SELECT AVG(quantity) FROM order_details)
 
 --- ==========================================
 --- 2.Multi- Value Subqueries (IN / NOT IN)
