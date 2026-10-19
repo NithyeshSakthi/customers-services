@@ -1,19 +1,104 @@
+--- 1.	Scalar Subqueries - Compare ONE value against another ONE value.
+--- 2.	Correlated Subqueries – Subquery depends on outer query.
+--- 3.	Table (FROM) Subqueries -Create a temporary table.
+--- 4.	EXISTS / NOT EXISTS - Checks whether rows exist.
+--- 5.	Aggregate Correlated Subqueries- 
+--- 6.	EXISTS with JOIN
+
+
+
+
 --- ==========================================
 --- 1 Scalar Subqueries (FROM Subqueries)
 --- ==========================================
 --- 1.1 Get product details greater than the avg unit price
 --- 1.2 customer latest orders compared to global avg
+--- 1.3 Find products below average unit price.
+
+--- ==========================================
+--- 2.Correlated Subqueries
+--- ==========================================
+--- 2.1 Find customers who placed more than 5 orders.
+--- 2.2 Find employees who processed more than 50 orders.
+--- 2.3 Find products sold more than 100 times.
 
 --- ==========================================
 --- 3️⃣ Table Subqueries (FROM Subqueries)
 --- ==========================================
 --- 3.1 Average orders per customer
---- 3.2 Order item counts
+--- 3.2 Find customer with highest orders.
+--- 3.3 Find average quantity sold per product.
+
 --- ==========================================
 --- 4️⃣ EXISTS / NOT EXISTS Subqueries
 --- ==========================================
---- 4.1 customer who ordered 
---- 4.2  SELECT products nevere ordered
+--- 4.1 Find customers who placed orders.
+--- 4.2 Find employees who processed orders.
+--- 4.3 Find suppliers whose products were ordered.
+--- 4.4 Products never ordered.
+--- 4.5 Find customers with no orders.
+--- 4.4 Find employees who never processed orders.
+
+--- 1.1 Get product details greater than the avg unit price
+SELECT * FROM products 
+WHERE unitPrice >(
+SELECT AVG(unitPrice) FROM products)
+--- 1.2 customer latest orders compared to global avg
+SELECT customerID FROM orders 
+WHERE(	SELECT MAX(orderDate) FROM orders 
+	WHERE orderDate )
+>	(SELECT avg(orderDate) FROM orders) 
+--- 1.3 Find products below average unit price.
+SELECT productID, unitPrice FROM products 
+WHERE unitPrice < ( SELECT AVG(unitPrice)FROM products)
+
+
+--- 2.1 Find customers who placed more than 5 orders.
+SELECT customerID, contactName FROM customers c
+WHERE(
+	SELECT count(*) FROM orders o WHERE c.customerID =o. customerID ) > 5
+--- 2.2 Find employees who processed more than 50 orders.
+SELECT DISTINCT e.employeeID,e.firstName FROM employees e
+WHERE(
+SELECT count(*) FROM orders o  WHERE e.employeeID = o.employeeID ) > 50 
+--- 2.3 Find products sold more than 100 times.
+SELECT productID FROM products p
+WHERE
+	(SELECT count(*) cnt FROM order_details o WHERE o.productID = p.productID ) > 100
+
+--- 3.1 Average orders per customer
+SELECT AVG(no_ord) FROM (
+	SELECT customerID, count(*) no_ord FROM orders GROUP BY customerID )t
+--- 3.2 Find customer with highest orders.
+SELECT * FROM (
+	SELECT customerID, count(*) nos_order FROM orders GROUP BY customerID) t 
+Order BY nos_order DESC 
+LIMIT 1
+--- 3.3 Find average quantity sold per product.
+SELECT AVG(sum_quan)
+FROM (
+	SELECT productID, SUM(quantity) sum_quan FROM order_details GROUP BY productID) t 
+
+--- 4.1 Find customers who placed orders.
+SELECT customerID, contactName FROM customers c
+WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customerID= c.customerID)
+--- 4.2 Find employees who processed orders.
+SELECT employeeID, firstName FROM employees e
+WHERE EXISTS ( SELECT 1 FROM orders o WHERE o.employeeID = e.employeeID)
+--- 4.3 Find suppliers whose products were ordered.
+SELECT DISTINCT supplierID from products p
+WHERE EXISTS (SELECT 1 FROM order_details o WHERE o.productID = p.productID)
+
+INSERT INTO products VALUES(78, "Samosa", 1, 1, "20 nos-12 boxes", 20, 26,12, 10 , 0 )
+--- 4.4 Products never ordered.
+SELECT productName, productID FROM products p
+WHERE NOT EXISTS(SELECT 1 FROM order_details od WHERE od.productID = p.productID)
+--- 4.5 Find customers with no orders.
+SElECT customerID, contactName FROM customers c
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customerID = c.customerID)
+
+
+--- Find customers who ordered Product 42.
 
 
 --- 1. Single value(subquery)
