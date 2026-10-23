@@ -1,6 +1,13 @@
 --- 1.1GroupBY 
 COUNT(*) GROUP BY + HAVING
 
+SELECT col1, count(*)
+FROM table1
+GROUP BY col1
+HAVING
+ORDER BY
+LIMIT
+
 SELECT country, count(*) AS no_customers
 FROM customers
 GROUP BY country
