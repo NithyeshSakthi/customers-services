@@ -176,10 +176,36 @@ JOIN customers c
 ON c.customerID = t.customerID
 WHERE rnk =1
 
+3. Find the latest order processed by each employee.
+SELECT DISTINCT t.employeeID,e.firstName, t.shippedDate
+FROM
+	(SELECT DISTINCT employeeID, shippedDate,
+	ROW_NUMBER() OVER(PARTITION BY employeeID ORDER BY shippedDate DESC) as row_
+	FROM orders )t
+JOIN employees e
+ON e.employeeID=t.employeeID
+WHERE row_ =1
+
+
 5. Rank products by unit price.
 SELECT productName, unitPrice,
 RANK() OVER(ORDER BY unitPrice) AS rnk
 FROM products
+
+6. Rank employees by number of orders processed.
+SELECT 
+RANK() OVER(ORDER BY total_orders DESC) as rank_of_emp_orders,
+e.employeeID, 
+e.firstName,
+t.total_orders
+FROM
+	(SELECT 
+		employeeID, count(*) as total_orders
+	FROM orders
+	GROUP BY employeeID
+	ORDER BY employeeID)t
+JOIN employees e
+ON e.employeeID = t.employeeID
 
 9 Find the top 3 most expensive products. 
 SELECT *, 
@@ -187,12 +213,25 @@ SELECT *,
 FROM products
 LIMIT 3
 
+10. Find the top 3 products in each category.
+SELECT 
+RANK() (OVER ORDER by cnt)
+FROM
+	(SELECT productID, count(*) as cnt 
+	FROM order_details
+	GROUP BY productID)t
+
 13. Show each customers previous order date.
 SELECT customerID,orderDate, 
 	LAG(orderDate) OVER(PARTITION BY customerID ORDER BY orderDate)
 FROM orders
 
-
+14. Calculate the difference between current freight and previous freight.
+SELECT 
+	freight,
+	LAG(freight) OVER(ORDER BY orderID DESC),
+	freight - (LAG(freight) OVER(ORDER BY orderID DESC)) As diff_fr
+FROM orders
 
 
 
@@ -201,10 +240,71 @@ SELECT customerID, orderDate,
 	LEAD(orderDate) OVER(PARTITION BY customerID order BY orderDate)
 FROM orders
 
+18. Compare current freight with next freight.
+SELECT 
+	orderID, 
+	freight AS current_freight,
+	LEAD(freight) OVER(ORDER BY orderID) AS next_freight,
+	freight -(LEAD(freight) OVER (ORDER BY orderID)) AS freight_diff
+
 21 Calculate cumulative freight over time.
 SELECT SUM(freight) OVER(ROWs BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cum_freight_cost
 FROM orders
 
+22. Calculate cumulative quantity sold over time.
+SELECT DISTINCT
+	o.orderID,
+	od.quantity,  
+	o.orderDate,
+	SUM(od.quantity) OVER( ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW )
+FROM orders o
+JOIN order_details od
+ON od.orderId = o.orderID
+
 25 Calculate a 3-order moving average freight.
 SELECT AVG(freight) OVER(ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)
 FROM orders
+
+26. Calculate a 3-row moving average quantity.
+SELECT DISTINCT
+	orderID, productID, 
+	AVG(quantity) OVER(PARTITION BY orderID ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)
+FROM order_details
+
+🔹 ROW_NUMBER()
+1. Find the latest order for each customer.
+2. Find the first order for each customer.
+3. Find the latest order processed by each employee.
+4. Remove duplicate customer records and keep only the latest one.
+🔹 RANK()
+5. Rank products by unit price.
+6. Rank employees by number of orders processed.
+7. Rank customers by total orders.
+8. Rank suppliers by number of products supplied.
+🔹 DENSE_RANK()
+9. Find the top 3 most expensive products.
+10. Find the top 3 products in each category.
+11. Find the top 5 customers by number of orders.
+12. Find the top 2 suppliers within each category.
+🔹 LAG()
+13. Show each customers previous order date.
+14. Calculate the difference between current freight and previous freight.
+15. Show current order date and previous order date for each employee.
+16. Find customers whose order amount increased compared to their previous order.
+🔹 LEAD()
+17. Show next order date for each customer.
+18. Compare current freight with next freight.
+19. Show next product price for each category.
+20. Find products whose next product price is greater than the current one.
+
+🔹 RUNNING TOTAL
+21. Calculate cumulative freight over time.
+22. Calculate cumulative quantity sold over time.
+23. Calculate cumulative orders per customer.
+24. Calculate cumulative sales for each product.
+
+🔹 MOVING AVERAGE
+25. Calculate a 3-order moving average freight.
+26. Calculate a 3-row moving average quantity.
+27. Calculate moving average sales per product.
+28. Calculate rolling average orders per customer.
