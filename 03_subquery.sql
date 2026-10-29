@@ -221,113 +221,171 @@ FROM products p WHERE NOT EXISTS(
 SELECT 1 FROM order_details od WHERE od.productID = p.productID )
 
 
+--- Group 1 → EXISTS / NOT EXISTS
+--- Group 2 → Scalar Subqueries
+--- Group 3 → Correlated Subqueries
+--- Group 4 → Aggregate Subqueries
+--- Group 5 → Multi-Table Correlated
+--- Group 6 → Window + Subquery 
+⭐ 1. EXISTS / NOT EXISTS (Learn First)
+
+These are the easiest to understand.
+
+EXISTS
+--- Q1 Find customers who placed at least one order.
+--- Q2 Find employees who processed at least one order.
+--- Q3 Find customers who ordered product 42.
+
+NOT EXISTS
+--- Q4 Find products that were never ordered.
+--- Q5 Find customers who ordered ALL products in category "Beverages".
+--- Q6 Find products ordered in every year from 1996 to 1998.
+
+⭐ 2. Scalar Subqueries
+
+Returns one value.
+
+Think: Plain Text, Average,Max, Min,Highest,Lowest
+-- Q7 Find orders with freight greater than the average freight.
+-- Q8 Find products priced above the average product price
+-- Q9 Find customers whose latest order is after the average order date.
+-- Q10 Find customers whose first order was shipped late compared to the average shipping delay.
+-- Q11 Find customers whose maximum order value is above the maximum order value of all customers.
+
+
+⭐ 3. Correlated Subqueries
+
+Think:
+
+Plain Text
+For each customer
+For each employee
+For each product
+Q12 Find employees who processed more orders than employee Nancy Davolio.
+Q13 Find employees who served customers from more than 3 different countries.
+Q14 Find products that were ordered by more than 50 different customers.
+Q15 Find suppliers whose products were ordered more than the average supplier order count.
+Q16 Find customers who ordered the same product more than 10 times.
+Q17 Find employees who handled orders for customers in different continents.
+
+⭐ 4. Aggregate Subqueries
+
+Think:
+
+Plain Text
+Average of something
+Total spending
+More than average
+ 
+Q18
+
+Find customers whose total orders exceed the average customer order count.
+
+Q19
+
+Find orders that contain more items than the average order.
+
+Q20
+
+Find customers whose total spending is higher than the average spending of all customers.
+
+Q21
+
+Find employees whose average order value is above the company average.
+
+⭐ 5. Multi-Table Correlated Subqueries
+
+These are the real Data Engineer types.
+
+Q22
+
+Find the product that generated the highest revenue in each country.
+
+Q23
+
+Find customers whose order frequency is increasing year over year.
+
+⭐ 6. Window Function + Subquery
+
+These are actually Window Function questions disguised as subqueries.
+
+Learn these AFTER window functions.
+
+Q24
+
+Find customers whose second order amount is greater than the average order amount.
+
+Q25
+
+Find products whose price increased compared to their previous order.
 
 
 
 
---- ⭐ PART 1 — EASY SUBQUERY QUESTIONS (must‑know)
+--- Q1 Find customers who placed at least one order.
+
+SELECT customerID, contactName, companyName FROM customers c
+WHERE EXISTS (
+	SELECT 1 FROM orders o WHERE o.customerID = c.customerID)
+
+--- Q2 Find employees who processed at least one order.
+SELECT employeeID, firstName 
+FROM employees e 
+WHERE EXISTS 
+	(SELECT 1 FROM orders o WHERE o.employeeID = e.employeeID)
+	
+--- Q3 Find customers who ordered product 42.
+
+SELECT o.customerID, c.contactName, c.companyName FROM orders o
+JOIN customers c
+ON c.customerID = o.customerID
+WHERE EXISTS (
+SELECT 1 FROM order_details od WHERE od.productID = 42)
 
 
---- 1️⃣ Find customers who placed at least one order.
---- Tables: customers, orders - Concept: IN subquery
 
---- 2️⃣ Find products that were never ordered.
---- Tables: products, order_details-Concept: NOT IN
+--- Q4 Find products that were never ordered.
+SELECT productID, productName FROM products p
+WHERE NOT EXISTS ( SELECT 1 FROM order_details od WHERE od.productID = p.productID)
 
---- 3️⃣ Find employees who processed at least one order.
---- Tables: employees, orders- Concept: IN
+--- Q5 Find customers who ordered ALL products in category "Beverages".
 
---- 4️⃣ Find customers who ordered product 42.
---- Tables: customers, orders, order_details --- Concept: subquery with JOIN inside
+SELECT DISTINCT od.orderID, o.customerID, c.contactName FROM order_details od
+JOIN orders o 
+ON o.orderId = od.orderID
+JOIN customers c
+ON c.customerID = o.customerID
+WHERE EXISTS (SELECT 1 FROM categories od where categoryId =1)
 
---- 5️⃣ Find orders with freight greater than the average freight.
---- Tables: orders - Concept: scalar subquery
-
---- ⭐ PART 2 — MEDIUM SUBQUERY QUESTIONS (common in interviews) These test filtering + aggregation.
-
---- 6️⃣ Find customers whose total orders exceed the average customer order count.
---- Tables: customers, orders Concept: aggregate inside subquery
-
---- 7️⃣ Find products priced above the average product price.
---- Tables: products Concept: scalar subquery
-
---- 8️⃣ Find employees who processed more orders than employee “Nancy Davolio”.
---- Tables: employees, orders Concept: correlated subquery
-
---- 9️⃣ Find customers whose latest order is after the average order date.
---- Tables: customers, orders Concept: MAX() inside subquery
-
---- 🔟 Find orders that contain more items than the average order.
---- Tables: orders, order_details Concept: COUNT() inside subquery
-
---- ⭐ PART 3 — TOUGH SUBQUERY QUESTIONS (Data Engineer level)
-
-These test multi‑table logic + correlated subqueries.
-
-1️⃣1️⃣ Find customers who ordered ALL products in category “Beverages”.
-Tables: customers, orders, order_details, products, categories
-Concept: NOT EXISTS anti‑join pattern
-
-1️⃣2️⃣ Find employees who served customers from more than 3 different countries.
-Tables: employees, orders, customers
-Concept: correlated subquery with DISTINCT
-
-1️⃣3️⃣ Find products that were ordered by more than 50 different customers.
-Tables: products, order_details, orders
-Concept: COUNT(DISTINCT) inside subquery
-
-1️⃣4️⃣ Find customers whose total spending is higher than the average spending of all customers.
-Tables: customers, orders, order_details, products
-Concept: SUM() inside subquery
-
-1️⃣5️⃣ Find suppliers whose products were ordered more than the average supplier order count.
-Tables: suppliers, products, order_details
-Concept: correlated subquery
-
---- ⭐ PART 4 — VERY TOUGH SUBQUERY QUESTIONS (senior DE interviews)
-These test deep SQL thinking + correlated logic.
-
-1️⃣6️⃣ Find customers whose second order amount is greater than the average order amount.
-Tables: customers, orders, order_details
-Concept: window function inside subquery
-
-1️⃣7️⃣ Find employees whose average order value is above the company average.
-Tables: employees, orders, order_details
-Concept: HAVING + subquery
-
-1️⃣8️⃣ Find products whose price increased compared to their previous order.
-Tables: products, order_details
-Concept: correlated subquery + LAG logic
-
-1️⃣9️⃣ Find customers who ordered the same product more than 10 times.
-Tables: customers, orders, order_details
-Concept: COUNT() inside correlated subquery
-
-2️⃣0️⃣ Find customers whose order frequency is increasing year over year.
-Tables: customers, orders
-Concept: correlated subquery + year grouping
-
-⭐ PART 5 — EXTREME SUBQUERY QUESTIONS (rare but impressive)
-These test advanced analytics + business logic.
-
-2️⃣1️⃣ Find the product that generated the highest revenue in each country.
-Tables: products, order_details, orders, customers
-Concept: correlated subquery + GROUP BY
-
-2️⃣2️⃣ Find customers whose first order was shipped late compared to the average shipping delay.
-Tables: customers, orders
-Concept: MIN() + date comparison subquery
-
-2️⃣3️⃣ Find employees who handled orders for customers in different continents.
-Tables: employees, orders, customers
-Concept: correlated subquery with DISTINCT
-
-2️⃣4️⃣ Find products ordered in every year from 1996 to 1998.
-Tables: products, order_details, orders
-Concept: NOT EXISTS pattern
-
-2️⃣5️⃣ Find customers whose maximum order value is above the maximum order value of all customers.
-Tables: customers, orders, order_details
-Concept: MAX() inside subquery
+-- Q7 Find orders with freight greater than the average freight.
+SELECT orderID, freight FROM orders
+WHERE freight >(SELECT AVG(freight) FROM orders)
 
 
+-- Q8 Find products priced above the average product price
+SELECT productID, unitPrice FROM products
+WHERE unitPrice > (SELECT AVG(unitPrice)FROM products)
+-- Q9 Find customers whose latest order is after the average order date.
+SELECT * 
+FROM customers c
+WHERE (SELECT MAX(orderDate) FROM orders o WHERE c.customerID = o.customerID)
+> (SELECT AVG(orderDate) FROM orders)
+
+SELECT o.customerID, MAX(o.orderDate)
+FROM orders o
+GROUP BY o.customerID 
+HAVING MAX(o.orderDate) 
+> (SELECT AVG(orderDate) FROM orders)
+
+
+
+
+-- Q10 Find customers whose first order was shipped late compared to the average shipping delay.
+SELECT DISTINCT customerID, DATEDIFF(shippedDate,orderDate) AS dayDiff, first_orderDate
+FROM 
+(SELECT 
+	customerID, orderDate, shippedDate,
+	Rank() OVER(PARTITION BY customerID ORDER BY orderDate) AS first_orderDate
+FROM orders)t
+WHERE first_orderDate =1 AND DATEDIFF(shippedDate,orderDate) >
+(SELECT AVG(DATEDIFF(shippedDate, orderDate)) FROM orders)
