@@ -250,7 +250,7 @@ Think: Plain Text, Average,Max, Min,Highest,Lowest
 -- Q8 Find products priced above the average product price
 -- Q9 Find customers whose latest order is after the average order date.
 -- Q10 Find customers whose first order was shipped late compared to the average shipping delay.
--- Q11 Find customers whose maximum order value is above the maximum order value of all customers.
+-- Q11 Find customers whose maximum order value is above the maximum order value of all customers.(Not done)
 
 
 ⭐ 3. Correlated Subqueries
@@ -261,12 +261,12 @@ Plain Text
 For each customer
 For each employee
 For each product
-Q12 Find employees who processed more orders than employee Nancy Davolio.
-Q13 Find employees who served customers from more than 3 different countries.
-Q14 Find products that were ordered by more than 50 different customers.
-Q15 Find suppliers whose products were ordered more than the average supplier order count.
-Q16 Find customers who ordered the same product more than 10 times.
-Q17 Find employees who handled orders for customers in different continents.
+-- Q12 Find employees who processed more orders than employee Nancy Davolio.
+-- Q13 Find employees who served customers from more than 3 different countries.
+-- Q14 Find products that were ordered by more than 50 different customers.
+-- Q15 Find suppliers whose products were ordered more than the average supplier order count.
+-- Q16 Find customers who ordered the same product more than 10 times.
+-- Q17 Find employees who handled orders for customers in different continents.
 
 ⭐ 4. Aggregate Subqueries
 
@@ -389,3 +389,31 @@ FROM
 FROM orders)t
 WHERE first_orderDate =1 AND DATEDIFF(shippedDate,orderDate) >
 (SELECT AVG(DATEDIFF(shippedDate, orderDate)) FROM orders)
+
+
+
+-- Q12 Find employees who processed more orders than employee Nancy Davolio.
+
+SELECT e.firstName, e.lastName FROM employees e
+WHERE
+(SELECT count(*)
+FROM orders o
+WHERE  o.employeeID = e.employeeID)
+>
+(SELECT COUNT(*)
+FROM orders o
+JOIN employees e
+ON e.employeeID = o.employeeID
+WHERE  e.firstName = 'Nancy' AND e.lastName = 'Davolio')
+
+-- Q13 Find employees who served customers from more than 3 different countries.
+
+SELECT e.employeeID, e.firstName, e.lastName FROM employees e
+WHERE
+(SELECT count(c.country) cnt
+FROM orders o
+JOIN customers c
+ON c.customerID = o.customerID
+WHERE e.employeeID = o.employeeID
+) 
+ > 3

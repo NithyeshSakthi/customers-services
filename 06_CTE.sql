@@ -34,29 +34,12 @@ Plain Text
 CTE
 +
 JOIN
-Q15
-
-Find customer names and total orders.
-
-Q16
-
-Find product names and total quantity sold.
-
-Q17
-
-Find supplier names and total products supplied.
-
-Q18
-
-Find employee names and total orders processed.
-
-Q19
-
-Find category names and total quantity sold.
-
-Q20
-
-Find shipper names and total orders shipped.
+-- Q15 Find customer names and total orders.
+-- Q16 Find product names and total quantity sold.
+-- Q17 Find supplier names and total products supplied.
+-- Q18 Find employee names and total orders processed.
+-- Q19 Find category names and total quantity sold.
+-- Q20 Find shipper names and total orders shipped.
 
 ⭐ 3.1 MULTIPLE CTE + JOIN
 
@@ -352,3 +335,95 @@ cte2 AS(
 	FROM cte1
 	GROUP BY categoryID)
 SELECT * FROM cte2 ORDER BY categoryID DESC
+
+-- Q12 Calculate yearly sales, then find the best year.
+WITH 
+cte1 AS(
+	SELECT od.orderID,YEAR(o.orderDate) year, 
+	sum(od.unitPrice * od.quantity *(1-od.discount)) total_sales
+	FROM order_details od
+	JOIN orders o 
+	ON o.orderID = od.orderID
+	GROUP BY od.orderID, YEAR(o.orderDate)
+	),
+cte2 AS(
+	SELECT year, SUM(total_sales) yearly_sales FROM cte1
+	GROUP BY year
+)SELECT * FROM cte2 ORDER BY yearly_sales DESC LIMIT 1
+
+-- Q15 Find customer names and total orders.
+WITH 
+cte1 AS
+(SELECT customerID, count(*) total_orders
+FROM orders
+GROUP BY customerID)
+SELECT contactName,total_orders 
+FROM cte1 
+JOIN customers c
+ON c.customerID = cte1.customerID
+
+-- Q16 Find product names and total quantity sold.
+
+WITH 
+total_quantity AS(
+SELECT productID, SuM(quantity) total_q FROM order_details
+GROUP BY productID 
+)
+SELECT productName, total_q FROM products p
+JOIN total_quantity t
+ON t.productId = p.productID
+
+-- Q17 Find supplier names and total products supplied.
+
+SELECT * FROM suppliers
+
+WITH 
+total_supplied AS (
+SELECT productID, SUM(quantity) total_qun FROM order_details 
+GROUP BY productID)
+SELECT t.total_qun, s.companyName, s.contactName
+FROM total_supplied t
+JOIN products p
+ON p.productID =t.productID 
+JOIN suppliers s
+ON p.supplierID = s.supplierID
+
+
+-- Q18 Find employee names and total orders processed.
+
+WITH cte AS
+(
+SELECT employeeID, count(*) total_orders FROM orders
+GROUP BY employeeID 
+)
+SELECT e.firstName, e.lastName, total_orders
+FROM cte
+JOIN employees e
+ON e.employeeID = cte.employeeID
+
+-- Q19 Find category names and total quantity sold.
+
+WITH total_sold AS 
+(SELECT productID, SUM(quantity) total
+FROM order_details
+GROUP BY productID)
+SELECT c.categoryName, t.total
+FROM total_sold t
+JOIN products p
+ON p.productID = t.productID
+JOIN categories c
+ON c.categoryID = p.categoryID
+
+
+-- Q20 Find shipper names and total orders shipped.
+SHOW tables
+
+SELECT * FROM shippers
+
+WITH 
+total_order AS
+	(SELECT shipVia, count(*) FROM orders
+	GROUP BY shipVia)
+SELECT s.companyName,t.* FROM total_order t
+JOIN shippers s
+ON s.shipperID = t.shipVia
