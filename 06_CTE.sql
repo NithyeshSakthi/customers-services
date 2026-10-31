@@ -70,7 +70,11 @@ GROUP BY
 CTE
 ↓
 JOIN
-
+-- Q26 Show customer name and total revenue.
+-- Q27 Show product name and average quantity sold.
+-- Q28 Show employee name and total freight handled.
+-- Q29 Show supplier name and total sales quantity.
+-- Q30 Show category name and average sales quantity.
 
 ⭐ 4. CTE + AGGREGATION
 
@@ -80,71 +84,31 @@ Plain Text
 Aggregate
 ↓
 Aggregate Again
-Q31
 
-Find customers whose revenue exceeds average customer revenue.
-
-Q32
-
-Find employees whose order count exceeds average employee order count.
-
-Q33
-
-Find products whose quantity sold exceeds average product quantity.
-
-Q34
-
-Find suppliers whose product count exceeds average supplier product count.
-
-Q35
-
-Find categories whose quantity sold exceeds average category quantity.
-
-Q36
-
-Find customers whose maximum order value exceeds average maximum order value.
-
-Q37
-
-Find employees whose average freight exceeds company average freight.
-
+-- Q31 Find customers whose revenue exceeds average customer revenue.
+-- Q32 Find employees whose order count exceeds average employee order count.
+-- Q33 Find products whose quantity sold exceeds average product quantity.
+-- Q34 Find suppliers whose product count exceeds average supplier product count.
+-- Q35 Find categories whose quantity sold exceeds average category quantity.
+-- Q36 Find customers whose maximum order value exceeds average maximum order value.
+-- Q37 Find employees whose average freight exceeds company average freight.
 ⭐ 5. CTE + WINDOW FUNCTIONS
 
 Most important section.
 
 ROW_NUMBER()
-Q38
 
-Find latest order for each customer.
-
-Q39
-
-Find first order for each customer.
-
-Q40
-
-Find latest order processed by each employee.
-
-Q41
-
-Find second most expensive product.
-
-Q42
-
-Find second order for each customer.
+-- Q38 Find latest order for each customer.
+-- Q39 Find first order for each customer.
+-- Q40 Find latest order processed by each employee.
+-- Q41 Find second most expensive product.
+-- Q42 Find second order for each customer.
 
 RANK()
-Q43
-
-Rank products by price.
-
-Q44
-
-Rank employees by total orders.
-
-Q45
-
-Rank customers by revenue.
+-- Q43 Rank products by price.
+-- Q45 Rank customers by revenue.
+-- Q44 Rank employees by total orders.
+-- Q45 Rank customers by revenue.
 
 DENSE_RANK()
 Q46
@@ -451,7 +415,7 @@ GROUP BY t.employeeID, x.total_orders
 ORDER BY t.employeeID
 
 
-Q26 Show customer name and total revenue.
+-- Q26 Show customer name and total revenue.
 WITH sales_table AS
 	(SELECT
         o.customerID,o.orderID,
@@ -467,3 +431,32 @@ JOIN customers c
     ON c.customerID = s.customerID
 GROUP BY
     c.customerID, c.contactName;
+
+-- Q27 Show product name and average quantity sold.
+WITH total_products AS
+	(SELECT o.productName, od.productID, AVG(od.quantity) total_sales
+	FROM order_details od
+	JOIN products o
+	ON o.productID = od.productID
+	GROUP BY od.productID,o.productName)
+SELECT productName, total_sales FROM total_products 
+
+-- Q31 Find customers whose revenue exceeds average customer revenue.
+WITH customer_revenue AS
+	(SELECT o.customerID,
+		SUM(od.quantity*od.unitPrice*(1-od.discount)) total_rev
+	FROM orders o
+	JOIN order_details od
+	ON od.orderID = o.orderID
+	GROUP BY o.customerID)
+SELECT * FROM customer_revenue 
+WHERE total_rev > (SELECT AVG(total_rev) FROM customer_revenue )
+
+
+-- Q38 Find latest order for each customer. 
+WITH 
+order_date AS
+(SELECT *,
+	ROW_NUMBER() OVER(PArtition BY customerID ORDER BY orderDate DESC ) row_
+	FROM orders)
+SELECT customerID, orderID, orderDate FROM order_date WHERE row_ =1
