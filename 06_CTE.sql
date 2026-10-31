@@ -49,25 +49,16 @@ Plain Text
 CTE1
 JOIN
 CTE2
-Q21
+-- Q21 Calculate customer revenue and customer order count, show both together.(***)
+-- 
+-- Q22 Calculate employee sales and employee order count, show both.
+-- 
+-- Q23 Calculate product sales and product order frequency.
+-- 
+-- Q24 Calculate supplier product count and supplier sales quantity.
+-- 
+-- Q25 Calculate category product count and category sales quantity.
 
-Calculate customer revenue and customer order count, show both together.
-
-Q22
-
-Calculate employee sales and employee order count, show both.
-
-Q23
-
-Calculate product sales and product order frequency.
-
-Q24
-
-Calculate supplier product count and supplier sales quantity.
-
-Q25
-
-Calculate category product count and category sales quantity.
 
 ⭐ 3.2 AGGREGATED CTE + JOIN
 
@@ -79,25 +70,7 @@ GROUP BY
 CTE
 ↓
 JOIN
-Q26
 
-Show customer name and total revenue.
-
-Q27
-
-Show product name and average quantity sold.
-
-Q28
-
-Show employee name and total freight handled.
-
-Q29
-
-Show supplier name and total sales quantity.
-
-Q30
-
-Show category name and average sales quantity.
 
 ⭐ 4. CTE + AGGREGATION
 
@@ -325,8 +298,8 @@ SELECT * FROM cte2 ORDER BY customerID DESC
 
 WITH 
 cte1 AS 
-(SELECT od.orderID,p.categoryID, SUM(quantity) total_quantity
-FROM order_details od
+	(SELECT od.orderID,p.categoryID, SUM(quantity) total_quantity
+	FROM order_details od
 JOIN products p
 ON od.productID = p.productID
 GROUP BY od.orderID,p.categoryID),
@@ -339,24 +312,33 @@ SELECT * FROM cte2 ORDER BY categoryID DESC
 -- Q12 Calculate yearly sales, then find the best year.
 WITH 
 cte1 AS(
-	SELECT od.orderID,YEAR(o.orderDate) year, 
-	sum(od.unitPrice * od.quantity *(1-od.discount)) total_sales
+	SELECT od.orderID,YEAR(o.orderDate) year1, 
+		sum(od.unitPrice * od.quantity *(1-od.discount)) total_sales
 	FROM order_details od
 	JOIN orders o 
-	ON o.orderID = od.orderID
+		ON o.orderID = od.orderID
 	GROUP BY od.orderID, YEAR(o.orderDate)
 	),
 cte2 AS(
-	SELECT year, SUM(total_sales) yearly_sales FROM cte1
-	GROUP BY year
+	SELECT year1, SUM(total_sales) yearly_sales FROM cte1
+	GROUP BY year1
 )SELECT * FROM cte2 ORDER BY yearly_sales DESC LIMIT 1
+
+
+-- Q13 Calculate employee sales, then compare with average employee sales.
+WITH cte1 AS (
+	SELECT o.employeeID, SUM(od.unitPrice) total_per_sale
+	FROM orders o
+	JOIN order_details od 
+	GROUP BY o.employeeID)
+SELECT * FROM cte1 WHERE total_per_sale  >  (SELECT AVG(cte1.total_per_sale) FROM cte1)
 
 -- Q15 Find customer names and total orders.
 WITH 
 cte1 AS
-(SELECT customerID, count(*) total_orders
-FROM orders
-GROUP BY customerID)
+	(SELECT customerID, count(*) total_orders
+	FROM orders
+	GROUP BY customerID)
 SELECT contactName,total_orders 
 FROM cte1 
 JOIN customers c
@@ -366,9 +348,9 @@ ON c.customerID = cte1.customerID
 
 WITH 
 total_quantity AS(
-SELECT productID, SuM(quantity) total_q FROM order_details
-GROUP BY productID 
-)
+	SELECT productID, SuM(quantity) total_q FROM order_details
+	GROUP BY productID 
+	)
 SELECT productName, total_q FROM products p
 JOIN total_quantity t
 ON t.productId = p.productID
@@ -379,14 +361,14 @@ SELECT * FROM suppliers
 
 WITH 
 total_supplied AS (
-SELECT productID, SUM(quantity) total_qun FROM order_details 
-GROUP BY productID)
+	SELECT productID, SUM(quantity) total_qun FROM order_details 
+	GROUP BY productID)
 SELECT t.total_qun, s.companyName, s.contactName
 FROM total_supplied t
 JOIN products p
-ON p.productID =t.productID 
+	ON p.productID =t.productID 
 JOIN suppliers s
-ON p.supplierID = s.supplierID
+	ON p.supplierID = s.supplierID
 
 
 -- Q18 Find employee names and total orders processed.
@@ -427,3 +409,61 @@ total_order AS
 SELECT s.companyName,t.* FROM total_order t
 JOIN shippers s
 ON s.shipperID = t.shipVia
+
+-- Q21 Calculate customer revenue and customer order count, show both together.
+
+WITH 
+cte1 AS
+	(SELECT  o.customerID, od.orderID, SUM(od.quantity*od.unitPrice) total_sales
+	FROM order_details od
+	JOIN orders o
+	ON o.orderID = od.orderID 
+	GROUP BY od.orderID,o.customerID),
+cte2 AS
+(
+	SELECT  customerID, count(*) total_orders
+	FROM orders
+	GROUP BY customerID)
+SELECT DISTINCT cte2.customerID, cte2.total_orders,SUM(cte1.total_sales) customer_revenue
+FROM cte2 
+JOIN cte1 
+ON cte2.customerID = cte1.customerID 
+GROUP BY cte2.customerID,cte2.total_orders
+
+-- Q22 Calculate employee sales and employee order count, show both.
+WITH 
+cte1 AS
+	(SELECT o.employeeID, 
+		SUM(od.unitPrice*od.quantity*(1-discount)) AS total_sales
+	FROM order_details od
+	JOIN orders o
+	ON o.orderID = od.orderID
+	GROUP BY o.employeeID),
+cte2 AS(
+	SELECT employeeID, COUNT(*) total_orders
+	FROM orders
+	GROUP BY  employeeID )
+SELECT t.employeeID, x.total_orders, SUM(total_sales)
+FROM cte1 t
+JOIN cte2 x
+ON t.employeeID = x.employeeID
+GROUP BY t.employeeID, x.total_orders
+ORDER BY t.employeeID
+
+
+Q26 Show customer name and total revenue.
+WITH sales_table AS
+	(SELECT
+        o.customerID,o.orderID,
+        SUM(od.unitPrice *od.quantity *(1 - od.discount)) AS total_revenue
+    FROM order_details od
+    JOIN orders o
+        ON o.orderID = od.orderID
+    GROUP BY
+        o.customerID,o.orderID)
+SELECT c.customerID,c.contactName, SUM(s.total_revenue) AS customer_revenue
+FROM sales_table s
+JOIN customers c
+    ON c.customerID = s.customerID
+GROUP BY
+    c.customerID, c.contactName;
